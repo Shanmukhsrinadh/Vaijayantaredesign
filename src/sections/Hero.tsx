@@ -2,8 +2,35 @@ import { useEffect, useRef, useState } from 'react'
 import * as maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { resolveAssetPath } from '../lib/appPath'
-import { useLocation } from 'wouter'
+import { useLocation, Link } from 'wouter'
 import { X, ArrowRight, MapPin, Ruler, Compass, Milestone, Search } from 'lucide-react'
+
+const LOCATION_CARDS = [
+  {
+    id: 'visakhapatnam',
+    title: 'Visakhapatnam',
+    image: 'https://i.pinimg.com/736x/62/fe/ca/62feca9b615b4eb301797196304200c7.jpg',
+    href: '/city/visakhapatnam',
+  },
+  {
+    id: 'vizianagaram',
+    title: 'Vizianagaram',
+    image: 'https://i.pinimg.com/736x/02/9c/64/029c640f16b3dea8e9cf41769d1afdd7.jpg',
+    href: '/city/vizianagaram',
+  },
+  {
+    id: 'srikakulam',
+    title: 'Srikakulam',
+    image: 'https://i.pinimg.com/736x/f8/d5/e3/f8d5e3141c75d35904afa33d95702d0c.jpg',
+    href: '/city/Srikakulam',
+  },
+  {
+    id: 'amaravati',
+    title: 'Amaravati',
+    image: 'https://i.pinimg.com/1200x/45/a6/64/45a664bb07d2ec47774115bea471a5d2.jpg',
+    href: '/city/Amaravati',
+  },
+]
 
 /* ─────────────────────────────────────────────────────────────────────────
    ALL PROJECT PINS (MapLibre format: [lng, lat])
@@ -303,8 +330,8 @@ export default function Hero() {
         .hz-hero {
           position: relative;
           width: 100%;
-          min-height: 560px;
-          height: 72vh;
+          min-height: 480px;
+          height: 100vh;
           margin-top: 64px;
           display: flex;
           flex-direction: column;
@@ -312,6 +339,94 @@ export default function Hero() {
           justify-content: flex-start;
           overflow: hidden;
           background: #ffffff;
+        }
+
+        /* ── Location Cards Strip (bottom 35vh) ── */
+        .hz-location-strip {
+          position: absolute;
+          bottom: 0; left: 0; right: 0;
+          height: 35vh;
+          display: flex;
+          flex-direction: row;
+          z-index: 20;
+        }
+
+        .hz-location-card {
+          flex: 1;
+          position: relative;
+          overflow: hidden;
+          cursor: pointer;
+          text-decoration: none;
+        }
+
+        .hz-location-card img {
+          width: 100%; height: 100%;
+          object-fit: cover;
+          display: block;
+          transition: transform 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+
+        .hz-location-card:hover img {
+          transform: scale(1.06);
+        }
+
+        .hz-location-card-overlay {
+          position: absolute;
+          inset: 0;
+          background: linear-gradient(to top, rgba(0,0,0,0.72) 0%, rgba(0,0,0,0.18) 55%, transparent 100%);
+          display: flex;
+          flex-direction: column;
+          justify-content: flex-end;
+          align-items: center;
+          padding: 18px 12px;
+          transition: background 0.3s ease;
+        }
+
+        .hz-location-card:hover .hz-location-card-overlay {
+          background: linear-gradient(to top, rgba(0,0,0,0.82) 0%, rgba(0,0,0,0.32) 60%, rgba(0,0,0,0.08) 100%);
+        }
+
+        .hz-location-card-title {
+          font-family: 'Manrope', -apple-system, sans-serif;
+          font-size: clamp(13px, 1.2vw, 17px);
+          font-weight: 700;
+          color: #ffffff;
+          letter-spacing: 0.01em;
+          margin-bottom: 8px;
+          text-align: center;
+        }
+
+        .hz-location-card-btn {
+          opacity: 0;
+          transform: translateY(6px);
+          transition: opacity 0.25s ease, transform 0.25s ease;
+          display: inline-flex;
+          align-items: center;
+          gap: 5px;
+          padding: 6px 14px;
+          background: #e8c547;
+          color: #800020;
+          border-radius: 999px;
+          font-family: 'Manrope', sans-serif;
+          font-size: 12px;
+          font-weight: 700;
+          border: none;
+          cursor: pointer;
+        }
+
+        .hz-location-card:hover .hz-location-card-btn {
+          opacity: 1;
+          transform: translateY(0);
+        }
+
+        /* Divider lines between cards */
+        .hz-location-card + .hz-location-card::before {
+          content: '';
+          position: absolute;
+          top: 0; bottom: 0; left: 0;
+          width: 1px;
+          background: rgba(255,255,255,0.18);
+          z-index: 1;
         }
 
         /* ── Full-Bleed Map Background ── */
@@ -612,10 +727,12 @@ export default function Hero() {
         .prop-card-invest:hover { background: #47704d; }
 
         @media (max-width: 768px) {
-          .hz-hero { min-height: 720px; height: auto; padding-bottom: 40px; }
+          .hz-hero { min-height: 600px; height: auto; padding-bottom: 0; }
           .hz-hero-content { padding: 36px 18px 0; }
-          .prop-card-wrap { top: auto; bottom: 16px; right: 16px; width: calc(100% - 32px); }
+          .prop-card-wrap { top: auto; bottom: calc(35vw + 16px); right: 16px; width: calc(100% - 32px); }
           .hz-cluster-badge { display: none; }
+          .hz-location-strip { position: relative; height: 35vw; }
+          .hz-location-card-title { font-size: 11px; }
         }
       `}</style>
 
@@ -682,6 +799,21 @@ export default function Hero() {
         </div>
 
         <div className="hz-cluster-badge">6</div>
+
+        {/* Location Cards Strip */}
+        <div className="hz-location-strip">
+          {LOCATION_CARDS.map((card) => (
+            <Link key={card.id} href={card.href} className="hz-location-card">
+              <img src={card.image} alt={card.title} loading="lazy" decoding="async" />
+              <div className="hz-location-card-overlay">
+                <span className="hz-location-card-title">{card.title}</span>
+                <span className="hz-location-card-btn">
+                  Explore <ArrowRight size={11} strokeWidth={2.5} />
+                </span>
+              </div>
+            </Link>
+          ))}
+        </div>
 
         {/* Active Property Card */}
         {active && (

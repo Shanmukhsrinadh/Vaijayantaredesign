@@ -1,0 +1,804 @@
+import { useEffect, useRef, useState } from 'react'
+import * as maplibregl from 'maplibre-gl'
+import 'maplibre-gl/dist/maplibre-gl.css'
+import { resolveAssetPath } from '../lib/appPath'
+import { useLocation } from 'wouter'
+import { X, ArrowRight, MapPin, Building2, Search } from 'lucide-react'
+
+/* ─────────────────────────────────────────────────────────────────────────
+   LOCATION CARDS DATA
+───────────────────────────────────────────────────────────────────────── */
+const CITIES = [
+  {
+    id: 'visakhapatnam',
+    name: 'Visakhapatnam',
+    tagline: 'The Executive Capital & Port City',
+    image: '/projects/img/vsp/Aero city/img1.webp',
+    projectCount: '7 Projects',
+  },
+  {
+    id: 'vizianagaram',
+    name: 'Vizianagaram',
+    tagline: 'Rapidly Expanding Residential Hub',
+    image: '/projects/img/vzm/true empire deluxe/img1.webp',
+    projectCount: '2 Projects',
+  },
+  {
+    id: 'srikakulam',
+    name: 'Srikakulam',
+    tagline: 'Emerging High-Growth Investment Corridor',
+    image: '/projects/img/sklm/true gold@chipurupalli/img1.webp',
+    projectCount: '1 Project',
+  },
+  {
+    id: 'amaravati',
+    name: 'Amaravati',
+    tagline: 'The Capital Region & Future Tech City',
+    image: '/projects/img/amaravathi/beverly hills/img3.webp',
+    projectCount: '2 Projects',
+  },
+]
+
+/* ─────────────────────────────────────────────────────────────────────────
+   ALL PROJECT PINS (MapLibre format: [lng, lat])
+───────────────────────────────────────────────────────────────────────── */
+const PINS = [
+  // ── Vizianagaram – Raghumanda ─────────────────────────────────────────
+  {
+    id: 'true-empire-deluxe-raghumanda',
+    title: 'True Empire Deluxe',
+    tagline: 'Premium Residential Gated Community with Luxury Amenities',
+    location: 'Raghumanda', city: 'Vizianagaram', cityId: 'vizianagaram',
+    heroImage: '/projects/img/vzm/true empire deluxe/img1.webp',
+    coords: [83.421657, 18.059830] as [number, number],
+  },
+  {
+    id: 'true-empire-commercial-raghumanda',
+    title: 'True Empire Commercial',
+    tagline: 'Prime Commercial Plots in High-Traffic Zone',
+    location: 'Raghumanda', city: 'Vizianagaram', cityId: 'vizianagaram',
+    heroImage: '/projects/img/vzm/true empire commercial block/img1.webp',
+    coords: [83.423000, 18.061000] as [number, number],
+  },
+  // ── Visakhapatnam – Bhogapuram ────────────────────────────────────────
+  {
+    id: 'aero-square-bhogapuram',
+    title: 'Aero Square',
+    tagline: 'Premium Gated Community near International Airport',
+    location: 'Bhogapuram', city: 'Visakhapatnam', cityId: 'visakhapatnam',
+    heroImage: '/projects/img/vsp/Aero city/img1.webp',
+    coords: [83.495200, 18.055600] as [number, number],
+  },
+  {
+    id: 'aero-destiny-bhogapuram',
+    title: 'Aero Destiny',
+    tagline: 'VMRDA & RERA Approved Plots Near Airport',
+    location: 'Bhogapuram', city: 'Visakhapatnam', cityId: 'visakhapatnam',
+    heroImage: '/projects/img/vsp/Aero destiny/img1.webp',
+    coords: [83.484600, 18.035600] as [number, number],
+  },
+  {
+    id: 'aero-city-bhogapuram',
+    title: 'Aero City',
+    tagline: 'Luxurious Villa Plots near Greenfield International Airport',
+    location: 'Bhogapuram', city: 'Visakhapatnam', cityId: 'visakhapatnam',
+    heroImage: '/projects/img/vsp/Aero city/img1.webp',
+    coords: [83.497000, 18.054500] as [number, number],
+  },
+  {
+    id: 'kohinoor-gateway-bhogapuram',
+    title: 'Kohinoor Gateway',
+    tagline: 'Premium Residential & Commercial Plots near Bhogapuram Airport',
+    location: 'Bhogapuram', city: 'Visakhapatnam', cityId: 'visakhapatnam',
+    heroImage: '/projects/img/vsp/Kohinoor gateway/img1.webp',
+    coords: [83.493500, 18.056800] as [number, number],
+  },
+  {
+    id: 'aero-hub-bhogapuram',
+    title: 'Aero Hub',
+    tagline: 'VMRDA & RERA Approved Plots in Aerotropolis Zone',
+    location: 'Bhogapuram', city: 'Visakhapatnam', cityId: 'visakhapatnam',
+    heroImage: '/projects/img/vsp/Aero hub/img1.webp',
+    coords: [83.496500, 18.057500] as [number, number],
+  },
+  // ── Visakhapatnam – Anandapuram ───────────────────────────────────────
+  {
+    id: 'true-capital-anandapuram',
+    title: 'True Capital',
+    tagline: 'Premium VMRDA & RERA Approved Plots in Anandapuram',
+    location: 'Anandapuram', city: 'Visakhapatnam', cityId: 'visakhapatnam',
+    heroImage: '/projects/img/vsp/True capital/img1.webp',
+    coords: [83.368365, 17.951445] as [number, number],
+  },
+  // ── Visakhapatnam – Kothavalasa ───────────────────────────────────────
+  {
+    id: 'kohinoor-hills-kothavalasa',
+    title: 'Kohinoor Hills',
+    tagline: 'Premium VMRDA-Approved Gated Plots in Kothavalasa',
+    location: 'Kothavalasa', city: 'Visakhapatnam', cityId: 'visakhapatnam',
+    heroImage: '/projects/img/vsp/kohinoor hills/img1.webp',
+    coords: [83.208504, 17.918828] as [number, number],
+  },
+  // ── Visakhapatnam – Atchutapuram ──────────────────────────────────────
+  {
+    id: 'true-prime-commercial-atchutapuram',
+    title: 'True Prime Commercial',
+    tagline: 'Premium Commercial Plots in Atchutapuram – South Vizag',
+    location: 'Atchutapuram', city: 'Visakhapatnam', cityId: 'visakhapatnam',
+    heroImage: '/projects/img/vsp/Truecommercialprime/img1.webp',
+    coords: [83.054000, 17.671300] as [number, number],
+  },
+  {
+    id: 'kohinoor-prime-atchutapuram',
+    title: 'Kohinoor Prime',
+    tagline: 'Premium Residential Plots in Atchutapuram – South Vizag',
+    location: 'Atchutapuram', city: 'Visakhapatnam', cityId: 'visakhapatnam',
+    heroImage: '/projects/img/vsp/kohinoor hills/img1.webp',
+    coords: [83.055800, 17.669800] as [number, number],
+  },
+  // ── Srikakulam – Cheepurupalli ────────────────────────────────────────
+  {
+    id: 'true-gold-cheepurupalli',
+    title: 'True Gold',
+    tagline: 'Affordable Plotted Development in Cheepurupalli',
+    location: 'Cheepurupalli', city: 'Srikakulam', cityId: 'srikakulam',
+    heroImage: '/projects/img/sklm/true gold@chipurupalli/img1.webp',
+    coords: [83.640163, 18.281729] as [number, number],
+  },
+  // ── Amaravati ─────────────────────────────────────────────────────────
+  {
+    id: 'beverly-hills-kaza-junction',
+    title: 'Beverly Hills',
+    tagline: 'Prime Residential Plots at Kaza Junction, Amaravati',
+    location: 'Kaza Junction', city: 'Amaravati', cityId: 'amaravati',
+    heroImage: '/projects/img/amaravathi/beverly hills/img3.webp',
+    coords: [80.501000, 16.541000] as [number, number],
+  },
+  {
+    id: 'capital-west-kondapavuluru',
+    title: 'Capital West',
+    tagline: 'Premium Residential Plots in Amaravati Capital Region',
+    location: 'Kondapavuluru', city: 'Amaravati', cityId: 'amaravati',
+    heroImage: 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&q=80&w=600',
+    coords: [80.582400, 16.491300] as [number, number],
+  },
+] as const
+
+type PinData = (typeof PINS)[number]
+const FEATURED_ID = 'aero-square-bhogapuram'
+
+export default function Hero() {
+  const mapContainer = useRef<HTMLDivElement>(null)
+  const mapRef       = useRef<maplibregl.Map | null>(null)
+  const [, setActive] = useState<PinData | null>(
+    PINS.find((p) => p.id === FEATURED_ID) ?? null
+  )
+  const [searchQuery, setSearchQuery] = useState('')
+  const [, navigate] = useLocation()
+
+  const filteredProjects = searchQuery.trim()
+    ? PINS.filter(
+        (p) =>
+          p.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          p.location.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          p.city.toLowerCase().includes(searchQuery.toLowerCase())
+      )
+    : []
+
+  useEffect(() => {
+    if (!mapContainer.current || mapRef.current) return
+    if (!document.createElement('canvas').getContext('webgl2')) return
+
+    let map: maplibregl.Map
+    try {
+      map = new maplibregl.Map({
+        container: mapContainer.current,
+        style: 'https://tiles.openfreemap.org/styles/positron',
+        center: [82.76, 17.6],
+        zoom: 9.36,
+        attributionControl: false,
+        scrollZoom: false,
+        boxZoom: false,
+        dragRotate: false,
+        touchZoomRotate: true,
+        dragPan: true,
+        fadeDuration: 0,
+        antialias: true,
+        preserveDrawingBuffer: true,
+        pixelRatio: window.devicePixelRatio || 2,
+      })
+    } catch { return }
+
+    mapRef.current = map
+
+    const container = mapContainer.current
+    const preventScrollTrap = (e: WheelEvent) => {
+      e.stopPropagation()
+    }
+    container.addEventListener('wheel', preventScrollTrap, { capture: true })
+
+    map.addControl(
+      new maplibregl.NavigationControl({ showCompass: false }),
+      'top-right'
+    )
+
+    const ro = new ResizeObserver(() => mapRef.current?.resize())
+    ro.observe(mapContainer.current!)
+
+    map.on('load', () => {
+      if (map.getLayer('water')) {
+        map.setPaintProperty('water', 'fill-color', '#dbe2ea')
+        map.setPaintProperty('water', 'fill-opacity', 0.6)
+      }
+      if (map.getLayer('background')) {
+        map.setPaintProperty('background', 'background-color', '#f2f3f1')
+      }
+      map.getStyle().layers.forEach((layer) => {
+        if (
+          layer.type === 'line' &&
+          (layer.id.includes('road') || layer.id.includes('highway') || layer.id.includes('link'))
+        ) {
+          try {
+            map.setPaintProperty(layer.id, 'line-opacity', 0.45)
+            map.setPaintProperty(layer.id, 'line-color', '#c7cdd3')
+          } catch { /* ignore */ }
+        }
+      })
+
+      PINS.forEach((pin) => {
+        const img = resolveAssetPath(pin.heroImage)
+        const el = document.createElement('div')
+        el.className = 'prop-pin' + (pin.id === FEATURED_ID ? ' active' : '')
+        el.setAttribute('aria-label', pin.title)
+        el.innerHTML = `
+          <div class="prop-pin-inner">
+            <img src="${img}" alt="${pin.title}" class="prop-pin-img" onerror="this.style.display='none';this.parentElement.classList.add('no-img')" />
+            <svg class="prop-pin-fallback" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>
+            </svg>
+          </div>
+        `
+        el.addEventListener('click', (e) => {
+          e.stopPropagation()
+          document.querySelectorAll('.prop-pin').forEach(p => p.classList.remove('active'))
+          el.classList.add('active')
+          setActive(pin as PinData)
+        })
+
+        new maplibregl.Marker({ element: el, anchor: 'center' })
+          .setLngLat(pin.coords)
+          .addTo(map)
+      })
+    })
+
+    map.on('click', () => {
+      document.querySelectorAll('.prop-pin').forEach(p => p.classList.remove('active'))
+      setActive(null)
+    })
+
+    return () => {
+      container.removeEventListener('wheel', preventScrollTrap, { capture: true })
+      ro.disconnect()
+      map.remove()
+      mapRef.current = null
+    }
+  }, [])
+
+  const handleSelectProject = (pin: PinData) => {
+    setActive(pin)
+    setSearchQuery('')
+    if (mapRef.current) {
+      mapRef.current.flyTo({ center: pin.coords, zoom: 12, speed: 1.2 })
+    }
+  }
+
+  return (
+    <div className="hz-page-wrapper">
+      <style>{`
+        /* ── Full Width Page Container ── */
+        .hz-page-wrapper {
+          width: 100%;
+          margin: 0;
+          padding: 0 24px;
+          box-sizing: border-box;
+        }
+
+        .maplibregl-marker {
+          position: absolute;
+          will-change: transform;
+          pointer-events: auto;
+        }
+
+        .maplibregl-canvas { outline: none; }
+        .maplibregl-ctrl-top-right { top: 24px; right: 24px; z-index: 15; }
+
+        /* ── Hero Container ── */
+        .hz-hero {
+          position: relative;
+          width: 100%;
+          min-height: 440px;
+          height: 52vh;
+          margin-top: 16px;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: flex-start;
+          overflow: hidden;
+          background: #ffffff;
+          border-radius: 24px;
+        }
+
+        .hz-map-frame {
+          position: absolute;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          z-index: 0;
+        }
+
+        .hz-map { width: 100%; height: 100%; }
+
+        .hz-map-overlay-top {
+          position: absolute;
+          top: 0; left: 0; right: 0;
+          height: 60%;
+          background: linear-gradient(
+            to top,
+            rgba(255, 255, 255, 0) 0%,
+            rgba(255, 255, 255, 0.45) 40%,
+            rgba(255, 255, 255, 0.82) 70%,
+            #ffffff 100%
+          );
+          pointer-events: none;
+          z-index: 1;
+        }
+
+        .hz-hero-content {
+          position: relative;
+          z-index: 10;
+          width: 100%;
+          max-width: 680px;
+          margin: 0 auto;
+          padding: 32px 24px 0;
+          text-align: center;
+          pointer-events: none;
+        }
+        .hz-hero-content > * { pointer-events: auto; }
+
+        .hz-eyebrow {
+          display: inline-flex;
+          align-items: center;
+          gap: 7px;
+          padding: 6px 14px;
+          border-radius: 999px;
+          background: #ffffff;
+          border: 1px solid #e7e7e4;
+          box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+          font-family: 'Manrope', -apple-system, sans-serif;
+          font-size: 12px;
+          font-weight: 700;
+          color: #0f172a;
+          margin-bottom: 16px;
+        }
+
+        .hz-eyebrow-dot {
+          width: 7px; height: 7px; border-radius: 50%;
+          background: #c0392b; flex-shrink: 0;
+        }
+
+        .hz-headline {
+          font-family: 'Fraunces', Georgia, serif;
+          font-optical-sizing: auto;
+          font-weight: 540;
+          font-size: clamp(30px, 4vw, 46px);
+          line-height: 1.12;
+          letter-spacing: -0.025em;
+          color: #0f172a;
+          margin: 0 0 12px;
+        }
+
+        .hz-subcopy {
+          font-family: 'Manrope', -apple-system, sans-serif;
+          font-size: 14.5px;
+          line-height: 1.55;
+          color: #64748b;
+          max-width: 520px;
+          margin: 0 auto 24px;
+        }
+
+        .hz-search-container {
+          position: relative;
+          width: 100%;
+          max-width: 480px;
+          margin: 0 auto;
+        }
+
+        .hz-search-input-wrap {
+          display: flex;
+          align-items: center;
+          background: rgba(255, 255, 255, 0.98);
+          backdrop-filter: blur(12px);
+          border: 1.5px solid #e2e8f0;
+          border-radius: 999px;
+          padding: 16px 24px;
+          box-shadow: 0 12px 32px rgba(0, 0, 0, 0.08);
+          transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .hz-search-input-wrap:focus-within {
+          border-color: #0f172a;
+          box-shadow: 0 18px 42px rgba(0, 0, 0, 0.14);
+          background: #ffffff;
+        }
+
+        .hz-search-icon {
+          color: #64748b;
+          margin-right: 12px;
+          flex-shrink: 0;
+        }
+
+        .hz-search-input {
+          width: 100%;
+          border: none;
+          outline: none;
+          background: transparent;
+          font-family: 'Manrope', -apple-system, sans-serif;
+          font-size: 16px;
+          font-weight: 500;
+          color: #0f172a;
+        }
+
+        .hz-search-input::placeholder { color: #94a3b8; }
+
+        .hz-search-clear {
+          background: transparent;
+          border: none;
+          color: #94a3b8;
+          cursor: pointer;
+          padding: 4px;
+          display: flex;
+          align-items: center;
+        }
+
+        .hz-search-dropdown {
+          position: absolute;
+          top: calc(100% + 10px);
+          left: 0; right: 0;
+          background: #ffffff;
+          border-radius: 24px;
+          box-shadow: 0 16px 40px rgba(0, 0, 0, 0.16);
+          border: 1px solid #e2e8f0;
+          max-height: 300px;
+          overflow-y: auto;
+          z-index: 50;
+          text-align: left;
+        }
+
+        .hz-search-item {
+          padding: 14px 20px;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          border-bottom: 1px solid #f1f5f9;
+          cursor: pointer;
+          transition: background 0.15s;
+        }
+
+        .hz-search-item:last-child { border-bottom: none; }
+        .hz-search-item:hover { background: #f8fafc; }
+
+        .hz-search-item-title {
+          font-family: 'Manrope', sans-serif;
+          font-size: 14px;
+          font-weight: 700;
+          color: #0f172a;
+        }
+
+        .hz-search-item-sub {
+          font-family: 'Manrope', sans-serif;
+          font-size: 12px;
+          color: #64748b;
+        }
+
+        /* ── Map Pins ── */
+        .prop-pin { cursor: pointer; z-index: 5; }
+        .prop-pin-inner {
+          width: 38px; height: 38px;
+          border-radius: 50%;
+          border: 3px solid #ffffff;
+          overflow: hidden;
+          background: #e2e8f0;
+          display: flex; align-items: center; justify-content: center;
+          box-shadow: 0 4px 10px rgba(0, 0, 0, 0.18);
+          transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+          will-change: transform;
+        }
+        .prop-pin:hover .prop-pin-inner {
+          transform: scale(1.15);
+          box-shadow: 0 6px 14px rgba(0, 0, 0, 0.28);
+        }
+        .prop-pin.active .prop-pin-inner {
+          transform: scale(1.25);
+          border-color: #0f172a;
+          box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35);
+        }
+        .prop-pin-inner.no-img { background: #1e293b; color: #fff; }
+        .prop-pin-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .prop-pin-fallback { width: 17px; height: 17px; color: #94a3b8; display: none; }
+        .prop-pin-inner.no-img .prop-pin-fallback { display: block; color: #fff; }
+
+        .hz-cluster-badge {
+          position: absolute;
+          bottom: 18%; left: 46%;
+          width: 34px; height: 34px;
+          border-radius: 50%;
+          background: #0f172a; color: #fff;
+          font-family: 'Manrope', sans-serif;
+          font-size: 12.5px; font-weight: 700;
+          display: grid; place-items: center;
+          border: 3px solid #fff;
+          box-shadow: 0 4px 10px rgba(0,0,0,0.18);
+          z-index: 10;
+        }
+
+        /* ── Full Width Location Cards Section ── */
+        .hz-cards-section {
+          width: 100%;
+          padding: 16px 0 32px;
+        }
+
+        .hz-cards-grid {
+          display: grid;
+          grid-template-columns: repeat(4, 1fr);
+          gap: 16px;
+          width: 100%;
+        }
+
+        .hz-loc-card {
+          position: relative;
+          background: #ffffff;
+          border: 1px solid #e2e8f0;
+          border-radius: 20px;
+          overflow: hidden;
+          transition: transform 0.2s ease, box-shadow 0.2s ease;
+          display: flex;
+          flex-direction: column;
+          cursor: pointer;
+        }
+
+        .hz-loc-card:hover {
+          transform: translateY(-4px);
+          box-shadow: 0 12px 28px rgba(0, 0, 0, 0.08);
+          border-color: #cbd5e1;
+        }
+
+        .hz-loc-card-img-wrap {
+          position: relative;
+          width: 100%;
+          height: 180px;
+          overflow: hidden;
+        }
+
+        .hz-loc-card-img {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          display: block;
+          background: #e2e8f0;
+          transition: transform 0.4s ease;
+        }
+
+        .hz-loc-card:hover .hz-loc-card-img {
+          transform: scale(1.05);
+        }
+
+        .hz-loc-card-badge {
+          position: absolute;
+          top: 12px;
+          right: 12px;
+          background: rgba(15, 23, 42, 0.75);
+          backdrop-filter: blur(8px);
+          color: #ffffff;
+          padding: 4px 10px;
+          border-radius: 999px;
+          font-family: 'Manrope', sans-serif;
+          font-size: 11px;
+          font-weight: 700;
+          display: flex;
+          align-items: center;
+          gap: 4px;
+        }
+
+        .hz-loc-card-body {
+          padding: 18px 16px;
+          display: flex;
+          flex-direction: column;
+          flex: 1;
+          justify-content: space-between;
+          background: #ffffff;
+        }
+
+        .hz-loc-card-info {
+          margin-bottom: 12px;
+        }
+
+        .hz-loc-card-title {
+          font-family: 'Fraunces', Georgia, serif;
+          font-size: 20px;
+          font-weight: 600;
+          color: #0f172a;
+          line-height: 1.2;
+          margin: 0 0 6px;
+          display: flex;
+          align-items: center;
+          gap: 6px;
+        }
+
+        .hz-loc-card-tagline {
+          font-family: 'Manrope', sans-serif;
+          font-size: 12.5px;
+          line-height: 1.4;
+          color: #64748b;
+          margin: 0;
+        }
+
+        .hz-loc-card-cta {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          padding-top: 12px;
+          border-top: 1px dashed #f1f5f9;
+          font-family: 'Manrope', sans-serif;
+          font-size: 12px;
+          font-weight: 700;
+          color: #0f172a;
+        }
+
+        .hz-loc-card-arrow {
+          width: 28px;
+          height: 28px;
+          border-radius: 50%;
+          background: #f8fafc;
+          border: 1px solid #e2e8f0;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          color: #0f172a;
+          transition: background 0.2s, border-color 0.2s;
+        }
+
+        .hz-loc-card:hover .hz-loc-card-arrow {
+          background: #0f172a;
+          border-color: #0f172a;
+          color: #ffffff;
+        }
+
+        @media (max-width: 1024px) {
+          .hz-cards-grid {
+            grid-template-columns: repeat(2, 1fr);
+          }
+        }
+
+        @media (max-width: 640px) {
+          .hz-page-wrapper { padding: 0 12px; }
+          .hz-hero { min-height: 480px; height: auto; border-radius: 16px; }
+          .hz-hero-content { padding: 28px 16px 0; }
+          .hz-cluster-badge { display: none; }
+          .hz-cards-grid {
+            grid-template-columns: 1fr;
+          }
+        }
+      `}</style>
+
+      {/* Hero Container with Map */}
+      <section className="hz-hero">
+        <div className="hz-map-frame">
+          <div ref={mapContainer} className="hz-map" />
+          <div className="hz-map-overlay-top" />
+        </div>
+
+        <div className="hz-hero-content">
+          <span className="hz-eyebrow">
+            <span className="hz-eyebrow-dot" />
+            VMRDA &amp; RERA Approved
+          </span>
+
+          <h1 className="hz-headline">
+            Easily Own Land in Andhra<br />to Grow 🌱 Your Future
+          </h1>
+
+          <p className="hz-subcopy">
+            Take control of your future by investing in VMRDA &amp; RERA
+            approved plots across Andhra Pradesh's fastest-growing corridors.
+          </p>
+
+          <div className="hz-search-container">
+            <div className="hz-search-input-wrap">
+              <Search className="hz-search-icon" size={22} />
+              <input
+                type="text"
+                className="hz-search-input"
+                placeholder="Search by project name, location, or city..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+              {searchQuery && (
+                <button
+                  className="hz-search-clear"
+                  onClick={() => setSearchQuery('')}
+                  aria-label="Clear search"
+                >
+                  <X size={18} />
+                </button>
+              )}
+            </div>
+
+            {filteredProjects.length > 0 && (
+              <div className="hz-search-dropdown">
+                {filteredProjects.map((pin) => (
+                  <div
+                    key={pin.id}
+                    className="hz-search-item"
+                    onClick={() => handleSelectProject(pin)}
+                  >
+                    <div>
+                      <div className="hz-search-item-title">{pin.title}</div>
+                      <div className="hz-search-item-sub">{pin.location}, {pin.city}</div>
+                    </div>
+                    <ArrowRight size={14} color="#94a3b8" />
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="hz-cluster-badge">6</div>
+      </section>
+
+      {/* 4 Location Cards (Visakhapatnam, Vizianagaram, Srikakulam, Amaravati) */}
+      <section className="hz-cards-section">
+        <div className="hz-cards-grid">
+          {CITIES.map((city) => (
+            <div
+              key={city.id}
+              className="hz-loc-card"
+              onClick={() => navigate(`/city/${city.id}`)}
+            >
+              <div className="hz-loc-card-img-wrap">
+                <img
+                  src={resolveAssetPath(city.image)}
+                  alt={city.name}
+                  className="hz-loc-card-img"
+                  onError={(e) => {
+                    (e.target as HTMLElement).style.display = 'none'
+                  }}
+                />
+                <span className="hz-loc-card-badge">
+                  <Building2 size={12} />
+                  {city.projectCount}
+                </span>
+              </div>
+              <div className="hz-loc-card-body">
+                <div className="hz-loc-card-info">
+                  <h3 className="hz-loc-card-title">
+                    <MapPin size={16} color="#0f172a" />
+                    {city.name}
+                  </h3>
+                  <p className="hz-loc-card-tagline">{city.tagline}</p>
+                </div>
+
+                <div className="hz-loc-card-cta">
+                  <span>Explore Plots</span>
+                  <div className="hz-loc-card-arrow">
+                    <ArrowRight size={14} />
+                  </div>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
+  )
+}
