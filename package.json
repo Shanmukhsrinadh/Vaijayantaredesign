@@ -27,6 +27,9 @@
     "v4": "^0.0.1",
     "wouter": "^3.10.0"
   },
+  "overrides": {
+    "lodash": "^4.17.21"
+  },
   "devDependencies": {
     "@babel/core": "^7.29.0",
     "@eslint/js": "^10.0.1",
