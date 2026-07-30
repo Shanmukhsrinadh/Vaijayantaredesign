@@ -298,7 +298,7 @@ export default function CityContent() {
                       exit={{ opacity: 0, scale: 0.97 }}
                       transition={{ delay: i * 0.06, duration: 0.28 }}
                     >
-                      <Link href={`/city/${selectedCity}`}>
+                      <Link href={`/project/${proj.id}`}>
                         <div className="group bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 cursor-pointer border border-gray-100/80 hover:-translate-y-1">
                           {/* Image */}
                           <div className="relative h-52 overflow-hidden bg-gray-100">

@@ -3,6 +3,7 @@ import { useHashLocation } from 'wouter/use-hash-location';
 
 import Home from './pages/Home';
 import CityDetails from './pages/CityDetails';
+import ProjectDetail from './pages/ProjectDetail';
 import Terms from './pages/Terms';
 import Privacy from './pages/Privacy';
 import Cookies from './pages/Cookies';
@@ -17,6 +18,7 @@ export default function App() {
         <Switch>
           <Route path="/" component={Home} />
           <Route path="/city/:cityId" component={CityDetails} />
+          <Route path="/project/:projectId" component={ProjectDetail} />
           <Route path="/terms" component={Terms} />
           <Route path="/privacy" component={Privacy} />
           <Route path="/cookies" component={Cookies} />

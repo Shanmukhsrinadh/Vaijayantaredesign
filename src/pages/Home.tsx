@@ -2,7 +2,7 @@ import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import Hero from '../sections/Hero';
 import CityContent from '../sections/CityContent';
-import Services from '../sections/Services';
+import MapAndServices from '../sections/MapAndServices';
 import About from '../sections/About';
 import Contact from '../sections/Contact';
 import { useSmoothScroll } from '../hooks/use-smooth-scroll';
@@ -18,7 +18,7 @@ export default function Home() {
         <main>
           <Hero />
           <CityContent />
-          <Services />
+          <MapAndServices />
           <About />
           <Contact />
         </main>
