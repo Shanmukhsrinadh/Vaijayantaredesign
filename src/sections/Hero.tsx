@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import * as maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { resolveAssetPath } from '../lib/appPath'
-import { useLocation, Link } from 'wouter'
-import { X, ArrowRight, MapPin, Ruler, Compass, Milestone, Search } from 'lucide-react'
+import { useLocation } from 'wouter'
+import { X, ArrowRight, MapPin, Ruler, Compass, Milestone } from 'lucide-react'
+import { useCityContext, CityId } from '../lib/cityContext'
 
 const LOCATION_CARDS = [
   {
@@ -33,7 +34,7 @@ const LOCATION_CARDS = [
 ]
 
 /* ─────────────────────────────────────────────────────────────────────────
-   ALL PROJECT PINS (MapLibre format: [lng, lat])
+   ALL PROJECT PINS
 ───────────────────────────────────────────────────────────────────────── */
 const PINS = [
   // ── Vizianagaram – Raghumanda ─────────────────────────────────────────
@@ -196,6 +197,18 @@ export default function Hero() {
   )
   const [searchQuery, setSearchQuery] = useState('')
   const [, navigate] = useLocation()
+  const { setSelectedCity } = useCityContext()
+
+  const handleLocationSelect = (cityId: string) => {
+    setSelectedCity(cityId as CityId)
+    setTimeout(() => {
+      const el = document.getElementById('properties')
+      if (el) {
+        const y = el.getBoundingClientRect().top + window.pageYOffset - 72
+        window.scrollTo({ top: y, behavior: 'smooth' })
+      }
+    }, 60)
+  }
 
   const filteredProjects = searchQuery.trim()
     ? PINS.filter(
@@ -215,8 +228,8 @@ export default function Hero() {
       map = new maplibregl.Map({
         container: mapContainer.current,
         style: 'https://tiles.openfreemap.org/styles/positron',
-        center: [82.76, 17.6], // Shifted 10% east (right)
-        zoom: 9.36,             // Zoomed in by another 20%
+        center: [82.76, 17.6],
+        zoom: 9.36,
         attributionControl: false,
         scrollZoom: false,
         boxZoom: false,
@@ -232,7 +245,6 @@ export default function Hero() {
 
     mapRef.current = map
 
-    // Prevent MapLibre from trapping page scroll on wheel events
     const container = mapContainer.current
     const preventScrollTrap = (e: WheelEvent) => {
       e.stopPropagation()
@@ -249,11 +261,11 @@ export default function Hero() {
 
     map.on('load', () => {
       if (map.getLayer('water')) {
-        map.setPaintProperty('water', 'fill-color', '#dbe2ea')
-        map.setPaintProperty('water', 'fill-opacity', 0.6)
+        map.setPaintProperty('water', 'fill-color', '#e9edf1')
+        map.setPaintProperty('water', 'fill-opacity', 0.55)
       }
       if (map.getLayer('background')) {
-        map.setPaintProperty('background', 'background-color', '#f2f3f1')
+        map.setPaintProperty('background', 'background-color', '#fbfafa')
       }
       map.getStyle().layers.forEach((layer) => {
         if (
@@ -261,8 +273,8 @@ export default function Hero() {
           (layer.id.includes('road') || layer.id.includes('highway') || layer.id.includes('link'))
         ) {
           try {
-            map.setPaintProperty(layer.id, 'line-opacity', 0.45)
-            map.setPaintProperty(layer.id, 'line-color', '#c7cdd3')
+            map.setPaintProperty(layer.id, 'line-opacity', 0.4)
+            map.setPaintProperty(layer.id, 'line-color', '#d8cfcf')
           } catch { /* ignore */ }
         }
       })
@@ -317,120 +329,61 @@ export default function Hero() {
   return (
     <>
       <style>{`
-        .maplibregl-marker {
-          position: absolute;
-          will-change: transform;
-          pointer-events: auto;
+        /* ── Reset & Container Balance ── */
+        * { box-sizing: border-box; }
+
+        .app-viewport {
+          --maroon: #7C1F2B;
+          --maroon-deep: #5C1620;
+          --maroon-tint: #FBEEEF;
+          --ink: #23262B;
+          --ink-soft: #6B7078;
+          --hairline: #ECE7E7;
+
+          width: 100%;
+          height: 100vh;
+          background: #ffffff;
+          padding: 18px;
+          display: flex;
+          flex-direction: column;
+          gap: 18px;
+          overflow: hidden;
         }
 
-        .maplibregl-canvas { outline: none; }
-        .maplibregl-ctrl-top-right { top: 100px; right: 24px; z-index: 15; }
-
-        /* ── Full Hero Shell ── */
-        .hz-hero {
+        .app-shell {
+          border-radius: 20px;
+          background: #ffffff;
           position: relative;
+          overflow: hidden;
+          box-shadow: 0 1px 0 var(--hairline), 0 4px 20px rgba(0, 0, 0, 0.025);
+        }
+
+        /* ── 1. Top Header Bar (52px) ── */
+        .app-header {
+          height: 52px;
           width: 100%;
-          min-height: 480px;
-          height: 100vh;
-          margin-top: 64px;
+          flex-shrink: 0;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          padding: 0 24px;
+          border: 1px solid var(--hairline);
+        }
+
+        /* ── 2. Hero Map Section ── */
+        .app-map-section {
+          height: 62vh;
+          width: 100%;
+          flex-shrink: 0;
           display: flex;
           flex-direction: column;
           align-items: center;
           justify-content: flex-start;
-          overflow: hidden;
-          background: #ffffff;
-        }
-
-        /* ── Location Cards Strip (bottom 35vh) ── */
-        .hz-location-strip {
-          position: absolute;
-          bottom: 0; left: 0; right: 0;
-          height: 35vh;
-          display: flex;
-          flex-direction: row;
-          z-index: 20;
-        }
-
-        .hz-location-card {
-          flex: 1;
           position: relative;
-          overflow: hidden;
-          cursor: pointer;
-          text-decoration: none;
+          border: 1px solid var(--hairline);
         }
 
-        .hz-location-card img {
-          width: 100%; height: 100%;
-          object-fit: cover;
-          display: block;
-          transition: transform 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-        }
-
-        .hz-location-card:hover img {
-          transform: scale(1.06);
-        }
-
-        .hz-location-card-overlay {
-          position: absolute;
-          inset: 0;
-          background: linear-gradient(to top, rgba(0,0,0,0.72) 0%, rgba(0,0,0,0.18) 55%, transparent 100%);
-          display: flex;
-          flex-direction: column;
-          justify-content: flex-end;
-          align-items: center;
-          padding: 18px 12px;
-          transition: background 0.3s ease;
-        }
-
-        .hz-location-card:hover .hz-location-card-overlay {
-          background: linear-gradient(to top, rgba(0,0,0,0.82) 0%, rgba(0,0,0,0.32) 60%, rgba(0,0,0,0.08) 100%);
-        }
-
-        .hz-location-card-title {
-          font-family: 'Manrope', -apple-system, sans-serif;
-          font-size: clamp(13px, 1.2vw, 17px);
-          font-weight: 700;
-          color: #ffffff;
-          letter-spacing: 0.01em;
-          margin-bottom: 8px;
-          text-align: center;
-        }
-
-        .hz-location-card-btn {
-          opacity: 0;
-          transform: translateY(6px);
-          transition: opacity 0.25s ease, transform 0.25s ease;
-          display: inline-flex;
-          align-items: center;
-          gap: 5px;
-          padding: 6px 14px;
-          background: #e8c547;
-          color: #800020;
-          border-radius: 999px;
-          font-family: 'Manrope', sans-serif;
-          font-size: 12px;
-          font-weight: 700;
-          border: none;
-          cursor: pointer;
-        }
-
-        .hz-location-card:hover .hz-location-card-btn {
-          opacity: 1;
-          transform: translateY(0);
-        }
-
-        /* Divider lines between cards */
-        .hz-location-card + .hz-location-card::before {
-          content: '';
-          position: absolute;
-          top: 0; bottom: 0; left: 0;
-          width: 1px;
-          background: rgba(255,255,255,0.18);
-          z-index: 1;
-        }
-
-        /* ── Full-Bleed Map Background ── */
-        .hz-map-frame {
+        .app-map-canvas {
           position: absolute;
           inset: 0;
           width: 100%;
@@ -438,445 +391,532 @@ export default function Hero() {
           z-index: 0;
         }
 
-        .hz-map { width: 100%; height: 100%; }
-
-        /* ── Upward-Only Gradient Overlay ── */
-        .hz-map-overlay-top {
+        /* Map Blend Mask Gradient Overlay */
+        .app-map-blend-mask {
           position: absolute;
-          top: 0; left: 0; right: 0;
-          height: 60%;
-          background: linear-gradient(
-            to top,
-            rgba(255, 255, 255, 0) 0%,
-            rgba(255, 255, 255, 0.45) 40%,
-            rgba(255, 255, 255, 0.82) 70%,
-            #ffffff 100%
-          );
+          inset: 0;
+          z-index: 2;
           pointer-events: none;
-          z-index: 1;
+          background: radial-gradient(
+            ellipse 85% 75% at 50% 0%,
+            rgba(255, 255, 255, 0.97) 0%,
+            rgba(255, 255, 255, 0.84) 40%,
+            rgba(255, 255, 255, 0.2) 75%,
+            transparent 100%
+          );
         }
 
-        /* ── Floating Content Container ── */
-        .hz-hero-content {
+        .maplibregl-marker {
+          position: absolute;
+          will-change: transform;
+          pointer-events: auto;
+        }
+        .maplibregl-canvas { outline: none; }
+        .maplibregl-ctrl-top-right { top: 16px; right: 16px; z-index: 15; }
+
+        /* Floating Hero Content Overlay */
+        .app-hero-content {
           position: relative;
           z-index: 10;
           width: 100%;
-          max-width: 680px;
-          margin: 0 auto;
-          padding: 36px 24px 0;
+          max-width: 780px;
+          padding-top: 24px;
           text-align: center;
           pointer-events: none;
         }
-        .hz-hero-content > * { pointer-events: auto; }
+        .app-hero-content > * { pointer-events: auto; }
 
-        .hz-eyebrow {
+        .app-eyebrow {
           display: inline-flex;
           align-items: center;
-          gap: 7px;
+          gap: 6px;
           padding: 6px 14px;
           border-radius: 999px;
-          background: #ffffff;
-          border: 1px solid #e7e7e4;
-          box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+          background: rgba(255, 255, 255, 0.95);
+          backdrop-filter: blur(8px);
+          border: 1px solid var(--hairline);
           font-family: 'Manrope', -apple-system, sans-serif;
           font-size: 12px;
           font-weight: 700;
-          color: #0f172a;
-          margin-bottom: 20px;
+          color: var(--ink);
+          margin-bottom: 10px;
         }
 
-        .hz-eyebrow-dot {
-          width: 7px; height: 7px; border-radius: 50%;
-          background: #c0392b; flex-shrink: 0;
+        .app-eyebrow-dot {
+          width: 6px; height: 6px; border-radius: 50%;
+          background: var(--maroon); flex-shrink: 0;
         }
 
-        .hz-headline {
+        /* Original Hero Headline Layout & Style */
+        .app-headline {
           font-family: 'Fraunces', Georgia, serif;
-          font-optical-sizing: auto;
           font-weight: 540;
-          font-size: clamp(32px, 4.5vw, 50px);
-          line-height: 1.12;
-          letter-spacing: -0.025em;
-          color: #0f172a;
-          margin: 0 0 14px;
+          font-size: clamp(30px, 3.8vw, 46px);
+          line-height: 1.15;
+          letter-spacing: -0.02em;
+          color: var(--ink);
+          margin: 0 0 10px;
         }
 
-        .hz-subcopy {
+        .app-headline em {
+          font-style: normal;
+          color: var(--maroon);
+        }
+
+        /* Original Subcopy Style & Text */
+        .app-subcopy {
           font-family: 'Manrope', -apple-system, sans-serif;
-          font-size: 15px;
-          line-height: 1.6;
-          color: #64748b;
-          max-width: 520px;
-          margin: 0 auto 28px;
+          font-size: 14.5px;
+          line-height: 1.5;
+          color: var(--ink-soft);
+          max-width: 600px;
+          margin: 0 auto 20px;
         }
 
-        /* ── Vertically Tall & Completely Rounded Search Bar ── */
-        .hz-search-container {
+        /* Search Bar — white, minimal */
+        .app-search-container {
           position: relative;
           width: 100%;
-          max-width: 480px;
+          display: flex;
+          justify-content: center;
           margin: 0 auto;
         }
 
-        .hz-search-input-wrap {
+        .searchBox {
+          display: flex;
+          width: 100%;
+          max-width: 480px;
+          align-items: center;
+          justify-content: space-between;
+          gap: 8px;
+          background: #ffffff;
+          border: 1px solid var(--hairline);
+          border-radius: 50px;
+          position: relative;
+          box-shadow: 0 10px 28px rgba(124, 31, 43, 0.06);
+          transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .searchBox:focus-within {
+          border-color: rgba(124, 31, 43, 0.35);
+          box-shadow: 0 10px 28px rgba(124, 31, 43, 0.1);
+        }
+
+        .searchButton {
+          color: white;
+          position: absolute;
+          right: 5px;
+          top: 50%;
+          transform: translateY(-50%);
+          width: 42px;
+          height: 42px;
+          border-radius: 50%;
+          background: var(--maroon);
+          border: 0;
           display: flex;
           align-items: center;
-          background: rgba(255, 255, 255, 0.98);
-          backdrop-filter: blur(12px);
-          border: 1.5px solid #e2e8f0;
-          border-radius: 999px;
-          padding: 20px 28px;
-          box-shadow: 0 12px 32px rgba(0, 0, 0, 0.08);
-          transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+          justify-content: center;
+          cursor: pointer;
+          transition: background-color 300ms cubic-bezier(.23, 1, 0.32, 1), transform 300ms cubic-bezier(.23, 1, 0.32, 1);
         }
 
-        .hz-search-input-wrap:focus-within {
-          border-color: #0f172a;
-          box-shadow: 0 18px 42px rgba(0, 0, 0, 0.14);
-          background: #ffffff;
+        .searchButton:hover {
+          background-color: var(--maroon-deep);
+          transform: translateY(calc(-50% - 2px));
         }
 
-        .hz-search-icon {
-          color: #64748b;
-          margin-right: 14px;
-          flex-shrink: 0;
+        .searchButton:active {
+          transform: translateY(-50%);
         }
 
-        .hz-search-input {
+        .searchInput {
           width: 100%;
           border: none;
+          background: none;
           outline: none;
-          background: transparent;
+          color: var(--ink);
+          font-size: 15px;
+          padding: 14px 56px 14px 22px;
           font-family: 'Manrope', -apple-system, sans-serif;
-          font-size: 17px;
-          font-weight: 500;
-          color: #0f172a;
         }
 
-        .hz-search-input::placeholder {
-          color: #94a3b8;
+        .searchInput::placeholder {
+          color: #9AA0A6;
         }
 
-        .hz-search-clear {
-          background: transparent;
-          border: none;
-          color: #94a3b8;
-          cursor: pointer;
-          padding: 4px;
-          display: flex;
-          align-items: center;
-        }
-
-        .hz-search-dropdown {
+        .app-search-dropdown {
           position: absolute;
-          top: calc(100% + 10px);
-          left: 0; right: 0;
+          top: calc(100% + 10px); left: 50%;
+          transform: translateX(-50%);
+          width: 100%;
+          max-width: 480px;
           background: #ffffff;
-          border-radius: 24px;
-          box-shadow: 0 16px 40px rgba(0, 0, 0, 0.16);
-          border: 1px solid #e2e8f0;
-          max-height: 300px;
+          border-radius: 18px;
+          box-shadow: 0 16px 40px rgba(0, 0, 0, 0.1);
+          border: 1px solid var(--hairline);
+          max-height: 240px;
           overflow-y: auto;
           z-index: 50;
           text-align: left;
         }
 
-        .hz-search-item {
-          padding: 14px 20px;
+        .app-search-item {
+          padding: 12px 18px;
           display: flex;
           align-items: center;
           justify-content: space-between;
-          border-bottom: 1px solid #f1f5f9;
+          border-bottom: 1px solid var(--hairline);
           cursor: pointer;
           transition: background 0.15s;
         }
+        .app-search-item:last-child { border-bottom: none; }
+        .app-search-item:hover { background: var(--maroon-tint); }
 
-        .hz-search-item:last-child { border-bottom: none; }
-        .hz-search-item:hover { background: #f8fafc; }
+        .app-search-item-title { font-family: 'Manrope', sans-serif; font-size: 14px; font-weight: 700; color: var(--ink); }
+        .app-search-item-sub { font-family: 'Manrope', sans-serif; font-size: 12px; color: var(--ink-soft); }
 
-        .hz-search-item-title {
-          font-family: 'Manrope', sans-serif;
-          font-size: 14px;
-          font-weight: 700;
-          color: #0f172a;
-        }
-
-        .hz-search-item-sub {
-          font-family: 'Manrope', sans-serif;
-          font-size: 12px;
-          color: #64748b;
-        }
-
-        /* ── Pins on Map ── */
+        /* Interactive Map Pins */
         .prop-pin { cursor: pointer; z-index: 5; }
         .prop-pin-inner {
           width: 40px; height: 40px;
           border-radius: 50%;
           border: 3px solid #ffffff;
           overflow: hidden;
-          background: #e2e8f0;
+          background: #f1eeee;
           display: flex; align-items: center; justify-content: center;
-          box-shadow: 0 4px 10px rgba(0, 0, 0, 0.18);
+          box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12);
           transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease, border-color 0.2s ease;
           will-change: transform;
         }
         .prop-pin:hover { z-index: 20; }
         .prop-pin:hover .prop-pin-inner {
-          transform: scale(1.15);
-          box-shadow: 0 6px 14px rgba(0, 0, 0, 0.28);
+          transform: scale(1.12);
+          box-shadow: 0 6px 14px rgba(0, 0, 0, 0.2);
         }
         .prop-pin.active { z-index: 30; }
         .prop-pin.active .prop-pin-inner {
-          transform: scale(1.25);
-          border-color: #0f172a;
-          box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35);
+          transform: scale(1.22);
+          border-color: var(--maroon);
+          box-shadow: 0 8px 18px rgba(124, 31, 43, 0.28);
         }
-        .prop-pin-inner.no-img { background: #1e293b; color: #fff; }
+        .prop-pin-inner.no-img { background: var(--maroon-tint); color: var(--maroon); }
         .prop-pin-img { width: 100%; height: 100%; object-fit: cover; display: block; }
-        .prop-pin-fallback { width: 17px; height: 17px; color: #94a3b8; display: none; }
-        .prop-pin-inner.no-img .prop-pin-fallback { display: block; color: #fff; }
+        .prop-pin-fallback { width: 16px; height: 16px; color: #94a3b8; display: none; }
+        .prop-pin-inner.no-img .prop-pin-fallback { display: block; color: var(--maroon); }
 
-        .hz-cluster-badge {
-          position: absolute;
-          bottom: 18%; left: 46%;
-          width: 34px; height: 34px;
-          border-radius: 50%;
-          background: #0f172a; color: #fff;
-          font-family: 'Manrope', sans-serif;
-          font-size: 12.5px; font-weight: 700;
-          display: grid; place-items: center;
-          border: 3px solid #fff;
-          box-shadow: 0 4px 10px rgba(0,0,0,0.18);
-          z-index: 10;
-        }
-
-        /* ── Floating Property Card ── */
+        /* Floating Active Property Card Overlay */
         .prop-card-wrap {
           position: absolute;
           z-index: 40;
-          bottom: 44px; right: 28px; left: auto;
-          transform: none;
-          width: 252px;
+          bottom: 18px; right: 18px; left: auto;
+          width: 250px;
           pointer-events: auto;
         }
 
         .prop-card {
           background: #ffffff;
-          border-radius: 18px;
-          box-shadow: 0 16px 44px rgba(0,0,0,0.14), 0 2px 8px rgba(0,0,0,0.04);
+          border-radius: 16px;
+          border: 1px solid var(--hairline);
+          box-shadow: 0 12px 36px rgba(0,0,0,0.08), 0 2px 8px rgba(0,0,0,0.03);
           overflow: hidden;
           animation: cardIn 0.22s cubic-bezier(0.34,1.56,0.64,1);
         }
-        @keyframes cardIn { from { opacity: 0; transform: translateY(10px) scale(0.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
+        @keyframes cardIn { from { opacity: 0; transform: translateY(8px) scale(0.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
 
         .prop-card-img-wrap { position: relative; }
-        .prop-card-img { width: 100%; height: 148px; object-fit: cover; display: block; background: #e2e8f0; }
+        .prop-card-img { width: 100%; height: 128px; object-fit: cover; display: block; background: #f1eeee; }
 
         .prop-card-new {
-          position: absolute; top: 10px; right: 10px;
-          background: #0f172a; color: #fff;
-          font-family: 'Manrope', sans-serif; font-size: 10px; font-weight: 700;
+          position: absolute; top: 8px; right: 8px;
+          background: var(--maroon); color: #fff;
+          font-family: 'Manrope', sans-serif; font-size: 9.5px; font-weight: 700;
           letter-spacing: 0.04em; text-transform: uppercase;
-          padding: 4px 9px; border-radius: 999px;
+          padding: 3px 8px; border-radius: 999px;
         }
 
         .prop-card-close {
-          position: absolute; top: 10px; left: 10px;
-          width: 26px; height: 26px; border-radius: 50%;
-          background: rgba(255,255,255,0.9); border: none;
-          display: grid; place-items: center; cursor: pointer; color: #0f172a;
+          position: absolute; top: 8px; left: 8px;
+          width: 24px; height: 24px; border-radius: 50%;
+          background: rgba(255,255,255,0.92); border: none;
+          display: grid; place-items: center; cursor: pointer; color: var(--ink);
         }
 
-        .prop-card-body { padding: 14px 16px 16px; text-align: left; }
+        .prop-card-body { padding: 12px 14px 14px; text-align: left; }
         .prop-card-location {
           display: flex; align-items: center; gap: 4px;
-          font-size: 11px; font-weight: 600; color: #64748b; margin-bottom: 5px;
+          font-size: 10.5px; font-weight: 600; color: var(--ink-soft); margin-bottom: 4px;
         }
         .prop-card-title {
           font-family: 'Manrope', sans-serif;
-          font-size: 15.5px; font-weight: 700; color: #0f172a;
-          line-height: 1.25; margin: 0 0 10px; letter-spacing: -0.01em;
+          font-size: 14.5px; font-weight: 700; color: var(--ink);
+          line-height: 1.25; margin: 0 0 8px; letter-spacing: -0.01em;
         }
 
-        .prop-card-specs { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+        .prop-card-specs { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
         .prop-card-spec {
-          display: flex; align-items: center; gap: 4px;
+          display: flex; align-items: center; gap: 3px;
           font-family: 'Manrope', sans-serif;
-          font-size: 11px; font-weight: 600; color: #64748b;
+          font-size: 10.5px; font-weight: 600; color: var(--ink-soft);
         }
-        .prop-card-spec svg { color: #94a3b8; }
+        .prop-card-spec svg { color: #B9AFAF; }
 
-        .prop-card-cta { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+        .prop-card-cta { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
         .prop-card-price { display: flex; flex-direction: column; }
         .prop-card-price-original {
-          font-family: 'Manrope', sans-serif; font-size: 11px; color: #94a3b8;
+          font-family: 'Manrope', sans-serif; font-size: 10px; color: #B9AFAF;
           text-decoration: line-through;
         }
         .prop-card-price-current {
-          font-family: 'Manrope', sans-serif; font-size: 15px; font-weight: 800; color: #0f172a;
+          font-family: 'Manrope', sans-serif; font-size: 14px; font-weight: 800; color: var(--ink);
         }
 
         .prop-card-invest {
-          display: inline-flex; align-items: center; gap: 5px;
-          padding: 9px 15px;
-          background: #5c8a63; color: #ffffff;
-          font-family: 'Manrope', sans-serif; font-size: 12px; font-weight: 700;
-          border: 0; border-radius: 10px; cursor: pointer;
+          display: inline-flex; align-items: center; gap: 4px;
+          padding: 6px 12px;
+          background: var(--maroon); color: #ffffff;
+          font-family: 'Manrope', sans-serif; font-size: 11.5px; font-weight: 700;
+          border: 0; border-radius: 8px; cursor: pointer;
           transition: background 0.15s;
         }
-        .prop-card-invest:hover { background: #47704d; }
+        .prop-card-invest:hover { background: var(--maroon-deep); }
+
+        /* ── 3. Bottom Grid Navigation Cards ── */
+        .app-cards-grid {
+          flex: 1;
+          min-height: 140px;
+          max-height: 22vh;
+          width: 100%;
+          display: grid;
+          grid-template-columns: repeat(4, 1fr);
+          gap: 18px;
+        }
+
+        .app-card {
+          position: relative;
+          display: flex;
+          flex-direction: column;
+          border-radius: 16px;
+          overflow: hidden;
+          text-decoration: none;
+          background: #ffffff;
+          border: 1px solid var(--hairline);
+        }
+
+        .app-card-img-wrap {
+          position: relative;
+          flex: 1;
+          overflow: hidden;
+        }
+
+        .app-card-img-wrap img {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          display: block;
+          filter: grayscale(55%) saturate(85%) contrast(0.96);
+          transition: filter 0.4s ease, transform 0.5s ease;
+        }
+
+        .app-card:hover .app-card-img-wrap img {
+          filter: grayscale(0%) saturate(100%);
+          transform: scale(1.04);
+        }
+
+        .app-card-caption {
+          flex-shrink: 0;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 8px;
+          padding: 10px 14px;
+          background: #ffffff;
+          border-top: 1px solid var(--hairline);
+        }
+
+        .app-card-title {
+          font-family: 'Manrope', -apple-system, sans-serif;
+          font-size: 13.5px;
+          font-weight: 700;
+          color: var(--ink);
+          letter-spacing: 0.01em;
+        }
+
+        .app-card-caption svg {
+          color: var(--maroon);
+          flex-shrink: 0;
+          transition: transform 0.2s ease;
+        }
+
+        .app-card:hover .app-card-caption svg {
+          transform: translateX(2px);
+        }
 
         @media (max-width: 768px) {
-          .hz-hero { min-height: 600px; height: auto; padding-bottom: 0; }
-          .hz-hero-content { padding: 36px 18px 0; }
-          .prop-card-wrap { top: auto; bottom: calc(35vw + 16px); right: 16px; width: calc(100% - 32px); }
-          .hz-cluster-badge { display: none; }
-          .hz-location-strip { position: relative; height: 35vw; }
-          .hz-location-card-title { font-size: 11px; }
+          .app-viewport { padding: 10px; gap: 10px; height: auto; min-height: 100vh; overflow: auto; }
+          .app-map-section { height: 420px; }
+          .prop-card-wrap { bottom: 12px; right: 12px; width: calc(100% - 24px); }
+          .app-cards-grid { grid-template-columns: 1fr 1fr; max-height: none; }
+          .app-card { height: 140px; }
         }
       `}</style>
 
-      <section className="hz-hero">
-        <div className="hz-map-frame">
-          <div ref={mapContainer} className="hz-map" />
-          <div className="hz-map-overlay-top" />
-        </div>
+      <div className="app-viewport">
+        {/* 1. Top Bar */}
+        <header className="app-shell app-header">
+          <div style={{ fontWeight: 800, fontFamily: 'Manrope', fontSize: 15, color: '#23262B' }}>
+            TRUE ASSETS
+          </div>
+          <div style={{ fontSize: 12, color: '#6B7078', fontWeight: 600 }}>
+            Andhra Pradesh Real Estate
+          </div>
+        </header>
 
-        <div className="hz-hero-content">
-          <span className="hz-eyebrow">
-            <span className="hz-eyebrow-dot" />
-            VMRDA &amp; RERA Approved
-          </span>
+        {/* 2. Hero Section (Map Canvas) */}
+        <main className="app-shell app-map-section">
+          {/* Map Layer */}
+          <div ref={mapContainer} className="app-map-canvas" />
 
-          <h1 className="hz-headline">
-            Easily Own Land in Andhra<br />to Grow 🌱 Your Future
-          </h1>
+          {/* Radial Gradient Blend Mask */}
+          <div className="app-map-blend-mask" />
 
-          <p className="hz-subcopy">
-            Take control of your future by investing in VMRDA &amp; RERA
-            approved plots across Andhra Pradesh's fastest-growing corridors.
-          </p>
+          {/* Floating Text & Search */}
+          <div className="app-hero-content">
+            <span className="app-eyebrow">
+              <span className="app-eyebrow-dot" />
+              VMRDA &amp; RERA Approved
+            </span>
 
-          <div className="hz-search-container">
-            <div className="hz-search-input-wrap">
-              <Search className="hz-search-icon" size={24} />
-              <input
-                type="text"
-                className="hz-search-input"
-                placeholder="Search by project name, location, or city..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-              />
-              {searchQuery && (
-                <button
-                  className="hz-search-clear"
-                  onClick={() => setSearchQuery('')}
-                  aria-label="Clear search"
-                >
-                  <X size={20} />
+            <h1 className="app-headline">
+              Easily Own Land in <em>Andhra</em><br />
+              to Grow Your Future
+            </h1>
+
+            <p className="app-subcopy">
+              Take control of your future by investing in VMRDA &amp; RERA approved plots across Andhra Pradesh's fastest-growing corridors.
+            </p>
+
+            <div className="app-search-container">
+              <div className="searchBox">
+                <input
+                  className="searchInput"
+                  type="text"
+                  placeholder="Search by project name, location, or city..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                />
+                <button className="searchButton" type="button" aria-label="Search">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 29 29" fill="none">
+                    <path d="M23.7953 23.9182L19.0585 19.1814M19.0585 19.1814C19.8188 18.4211 20.4219 17.5185 20.8333 16.5251C21.2448 15.5318 21.4566 14.4671 21.4566 13.3919C21.4566 12.3167 21.2448 11.252 20.8333 10.2587C20.4219 9.2653 19.8188 8.36271 19.0585 7.60242C18.2982 6.84214 17.3956 6.23905 16.4022 5.82759C15.4089 5.41612 14.3442 5.20435 13.269 5.20435C12.1938 5.20435 11.1291 5.41612 10.1358 5.82759C9.1424 6.23905 8.23981 6.84214 7.47953 7.60242C5.94407 9.13789 5.08145 11.2204 5.08145 13.3919C5.08145 15.5634 5.94407 17.6459 7.47953 19.1814C9.01499 20.7168 11.0975 21.5794 13.269 21.5794C15.4405 21.5794 17.523 20.7168 19.0585 19.1814Z" stroke="white" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>
+                  </svg>
                 </button>
+              </div>
+
+              {filteredProjects.length > 0 && (
+                <div className="app-search-dropdown">
+                  {filteredProjects.map((pin) => (
+                    <div
+                      key={pin.id}
+                      className="app-search-item"
+                      onClick={() => handleSelectProject(pin)}
+                    >
+                      <div>
+                        <div className="app-search-item-title">{pin.title}</div>
+                        <div className="app-search-item-sub">{pin.location}, {pin.city}</div>
+                      </div>
+                      <ArrowRight size={14} color="#7C1F2B" />
+                    </div>
+                  ))}
+                </div>
               )}
             </div>
-
-            {filteredProjects.length > 0 && (
-              <div className="hz-search-dropdown">
-                {filteredProjects.map((pin) => (
-                  <div
-                    key={pin.id}
-                    className="hz-search-item"
-                    onClick={() => handleSelectProject(pin)}
-                  >
-                    <div>
-                      <div className="hz-search-item-title">{pin.title}</div>
-                      <div className="hz-search-item-sub">{pin.location}, {pin.city}</div>
-                    </div>
-                    <ArrowRight size={14} color="#94a3b8" />
-                  </div>
-                ))}
-              </div>
-            )}
           </div>
-        </div>
 
-        <div className="hz-cluster-badge">6</div>
-
-        {/* Location Cards Strip */}
-        <div className="hz-location-strip">
-          {LOCATION_CARDS.map((card) => (
-            <Link key={card.id} href={card.href} className="hz-location-card">
-              <img src={card.image} alt={card.title} loading="lazy" decoding="async" />
-              <div className="hz-location-card-overlay">
-                <span className="hz-location-card-title">{card.title}</span>
-                <span className="hz-location-card-btn">
-                  Explore <ArrowRight size={11} strokeWidth={2.5} />
-                </span>
-              </div>
-            </Link>
-          ))}
-        </div>
-
-        {/* Active Property Card */}
-        {active && (
-          <div className="prop-card-wrap">
-            <div className="prop-card">
-              <div className="prop-card-img-wrap">
-                <img
-                  src={resolveAssetPath(active.heroImage)}
-                  alt={active.title}
-                  className="prop-card-img"
-                />
-                <span className="prop-card-new">New</span>
-                <button
-                  className="prop-card-close"
-                  onClick={() => {
-                    setActive(null)
-                    document.querySelectorAll('.prop-pin').forEach(p => p.classList.remove('active'))
-                  }}
-                  aria-label="Close"
-                >
-                  <X size={13} strokeWidth={2.5} />
-                </button>
-              </div>
-              <div className="prop-card-body">
-                <div className="prop-card-location">
-                  <MapPin size={11} strokeWidth={2.5} />
-                  {active.location}, {active.city}
-                </div>
-                <h3 className="prop-card-title">{active.title}</h3>
-
-                <div className="prop-card-specs">
-                  <span className="prop-card-spec">
-                    <Ruler size={12} strokeWidth={2.5} />
-                    {active.size}
-                  </span>
-                  <span className="prop-card-spec">
-                    <Compass size={12} strokeWidth={2.5} />
-                    {active.facing}
-                  </span>
-                  <span className="prop-card-spec">
-                    <Milestone size={12} strokeWidth={2.5} />
-                    {active.roadWidth}
-                  </span>
-                </div>
-
-                <div className="prop-card-cta">
-                  <div className="prop-card-price">
-                    <span className="prop-card-price-original">{active.originalPrice}</span>
-                    <span className="prop-card-price-current">{active.price}</span>
-                  </div>
+          {/* Active Floating Property Card */}
+          {active && (
+            <div className="prop-card-wrap">
+              <div className="prop-card">
+                <div className="prop-card-img-wrap">
+                  <img
+                    src={resolveAssetPath(active.heroImage)}
+                    alt={active.title}
+                    className="prop-card-img"
+                  />
+                  <span className="prop-card-new">New</span>
                   <button
-                    className="prop-card-invest"
-                    onClick={() => navigate(`/city/${active.cityId}`)}
+                    className="prop-card-close"
+                    onClick={() => {
+                      setActive(null)
+                      document.querySelectorAll('.prop-pin').forEach(p => p.classList.remove('active'))
+                    }}
+                    aria-label="Close"
                   >
-                    Invest Now
-                    <ArrowRight size={12} strokeWidth={2.5} />
+                    <X size={12} strokeWidth={2.5} />
                   </button>
+                </div>
+                <div className="prop-card-body">
+                  <div className="prop-card-location">
+                    <MapPin size={10} strokeWidth={2.5} />
+                    {active.location}, {active.city}
+                  </div>
+                  <h3 className="prop-card-title">{active.title}</h3>
+
+                  <div className="prop-card-specs">
+                    <span className="prop-card-spec">
+                      <Ruler size={11} strokeWidth={2.5} />
+                      {active.size}
+                    </span>
+                    <span className="prop-card-spec">
+                      <Compass size={11} strokeWidth={2.5} />
+                      {active.facing}
+                    </span>
+                    <span className="prop-card-spec">
+                      <Milestone size={11} strokeWidth={2.5} />
+                      {active.roadWidth}
+                    </span>
+                  </div>
+
+                  <div className="prop-card-cta">
+                    <div className="prop-card-price">
+                      <span className="prop-card-price-original">{active.originalPrice}</span>
+                      <span className="prop-card-price-current">{active.price}</span>
+                    </div>
+                    <button
+                      className="prop-card-invest"
+                      onClick={() => navigate(`/city/${active.cityId}`)}
+                    >
+                      Invest Now
+                      <ArrowRight size={11} strokeWidth={2.5} />
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-        )}
-      </section>
+          )}
+        </main>
+
+        {/* 3. Bottom Cards Grid */}
+        <footer className="app-cards-grid">
+          {LOCATION_CARDS.map((card) => (
+            <div
+              key={card.id}
+              className="app-card"
+              role="button"
+              tabIndex={0}
+              onClick={() => handleLocationSelect(card.id)}
+              onKeyDown={(e) => e.key === 'Enter' && handleLocationSelect(card.id)}
+              style={{ cursor: 'pointer' }}
+            >
+              <div className="app-card-img-wrap">
+                <img src={card.image} alt={card.title} loading="lazy" decoding="async" />
+              </div>
+              <div className="app-card-caption">
+                <span className="app-card-title">{card.title}</span>
+                <ArrowRight size={13} strokeWidth={2.5} />
+              </div>
+            </div>
+          ))}
+        </footer>
+      </div>
     </>
   )
 }
