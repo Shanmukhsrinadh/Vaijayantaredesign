@@ -71,7 +71,17 @@ function SearchBar() {
   }, [deferredQuery]);
 
   const handleSelect = (item: SearchItem) => {
-    setLocation(`/city/${item.cityName.toLowerCase()}?project=${item.id}`);
+    // Projects go to the dedicated project detail page;
+    // lands have no detail page so fall back to the home properties section.
+    if (item.type === 'project') {
+      setLocation(`/project/${item.id}`);
+    } else {
+      setLocation('/');
+      setTimeout(() => {
+        const el = document.getElementById('properties');
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 300);
+    }
     setIsOpen(false);
     setQuery("");
   };

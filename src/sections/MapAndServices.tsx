@@ -1,138 +1,157 @@
 import { useRef } from 'react'
 import { motion, useInView } from 'framer-motion'
-import { MapPin, Map, Building2, Trees, Landmark } from 'lucide-react'
+import { Map, Building2, Trees, Landmark, ArrowUpRight } from 'lucide-react'
 
 const SERVICES = [
   {
     icon: Map,
     title: 'Premium Plots',
-    description: 'Strategically located RERA-approved residential plots with clear titles and excellent connectivity.',
+    description: 'Strategically located RERA-approved residential plots with clear titles.',
   },
   {
     icon: Building2,
     title: 'Luxury Flats',
-    description: 'Modern apartments in thoughtfully designed communities with world-class amenities and finishes.',
+    description: 'Modern apartments in thoughtfully designed communities with world-class amenities.',
   },
   {
     icon: Trees,
     title: 'Farm Lands',
-    description: 'Fertile agricultural land ideal for farm retreats, agri-investment, or long-term appreciation.',
+    description: 'Fertile agricultural land ideal for farm retreats and long-term appreciation.',
   },
   {
     icon: Landmark,
     title: 'Commercial Spaces',
-    description: 'Prime commercial plots for offices, retail, and businesses in high-growth economic corridors.',
+    description: 'Prime commercial plots for offices, retail, and businesses in high-growth corridors.',
   },
 ]
 
 const STATS = [
-  { value: '15+', label: 'Years' },
+  { value: '15+', label: 'Years Experience' },
   { value: '500+', label: 'Plots Sold' },
-  { value: '4', label: 'Cities' },
-  { value: '100%', label: 'RERA' },
+  { value: '4', label: 'Prime Cities' },
+  { value: '100%', label: 'RERA Approved' },
 ]
 
 export default function MapAndServices() {
   const ref = useRef<HTMLDivElement>(null)
-  const inView = useInView(ref, { once: true, margin: '180px 0px' })
+  const inView = useInView(ref, { once: true, margin: '-20px' })
 
   return (
-    <section
-      ref={ref}
-      id="services"
-      className="py-24 bg-white overflow-hidden border-t border-gray-100"
+    <section 
+      ref={ref} 
+      className="h-screen w-full bg-white text-zinc-800 font-sans border-t border-zinc-100 px-6 lg:px-12 py-4 lg:py-6 flex flex-col justify-between overflow-hidden box-border"
     >
-      <div className="container mx-auto px-6">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-14 lg:gap-20 items-start">
+      <div className="max-w-[1280px] w-full mx-auto h-full flex flex-col justify-between min-h-0">
 
-          {/* ── LEFT: Map ─────────────────────────────────────────────────── */}
-          <motion.div
-            initial={{ opacity: 0, x: -24 }}
-            animate={inView ? { opacity: 1, x: 0 } : undefined}
-            transition={{ duration: 0.5 }}
-            className="lg:sticky lg:top-28"
-          >
-            <div className="inline-flex items-center gap-2 bg-[#800020]/10 rounded-full px-4 py-2 text-[#800020] text-xs font-bold uppercase tracking-widest mb-5">
-              <MapPin size={12} /> Our Footprint
+        {/* ── MAIN CONTENT (Top Grid) ── */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center flex-1 min-h-0 my-auto">
+
+          {/* ── LEFT COLUMN: Title, Lowered Map Frame & Description ── */}
+          <div className="lg:col-span-6 flex flex-col justify-between h-full max-h-[82vh] min-h-0 py-14">
+
+            {/* Title & Badge */}
+            <div className="space-y-1.5 flex-shrink-0 z-10">
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-zinc-100 border border-zinc-200 text-[10px] font-semibold text-zinc-700">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#800020]" />
+                VMRDA & RERA Approved
+              </div>
+              <h2 className="text-2xl sm:text-3xl font-serif text-zinc-900 leading-tight">
+                Built for Every <span className="text-[#800020]">Investment Goal</span>
+              </h2>
             </div>
-            <h2 className="text-4xl md:text-5xl font-black text-gray-900 leading-tight mb-4">
-              Spreading Across<br />
-              <span className="text-[#800020]">Andhra Pradesh</span>
-            </h2>
-            <p className="text-gray-400 text-base leading-relaxed max-w-sm mb-8">
-              From Srikakulam's coastal plains to Amaravati's capital corridors — our projects span the state's fastest-growing investment zones.
-            </p>
 
-            <div
-              className="rounded-2xl overflow-hidden border border-gray-100 shadow-md"
-              style={{ height: 420 }}
-            >
+            {/* Map Wrapper */}
+            <div className="w-full flex-1 relative my-1 overflow-hidden rounded-xl flex flex-col items-center justify-center min-h-0 translate-y-8 lg:translate-y-12">
               {inView && (
-                <iframe
-                  title="Vaijayanta locations across Andhra Pradesh"
-                  src="https://datawrapper.dwcdn.net/NpwLf/3/"
-                  scrolling="no"
-                  frameBorder="0"
-                  loading="lazy"
-                  className="w-full h-full border-none"
-                />
+                <div className="relative w-full h-[440px] overflow-hidden">
+                  <iframe
+                    title="Vaijayanta locations across Andhra Pradesh"
+                    src="https://datawrapper.dwcdn.net/NpwLf/3/"
+                    scrolling="no"
+                    frameBorder="0"
+                    loading="lazy"
+                    className="w-full h-[118%] object-contain border-none mix-blend-multiply transform -translate-y-2 pointer-events-auto"
+                  />
+
+                  {/* Solid white mask to forcefully cover any lingering attribution line at the bottom */}
+                  <div className="absolute bottom-0 left-0 right-0 h-12 bg-white z-30 pointer-events-none" />
+                </div>
               )}
             </div>
-          </motion.div>
 
-          {/* ── RIGHT: Services ───────────────────────────────────────────── */}
-          <motion.div
-            initial={{ opacity: 0, x: 24 }}
-            animate={inView ? { opacity: 1, x: 0 } : undefined}
-            transition={{ duration: 0.5, delay: 0.1 }}
-          >
-            <div className="inline-flex items-center gap-2 bg-[#e8c547]/25 rounded-full px-4 py-2 text-[#800020] text-xs font-bold uppercase tracking-widest mb-5">
-              What We Offer
-            </div>
-            <h2 className="text-4xl md:text-5xl font-black text-gray-900 leading-tight mb-4">
-              Built for Every<br />
-              <span className="text-[#800020]">Investment Goal</span>
-            </h2>
-            <p className="text-gray-400 text-base leading-relaxed max-w-sm mb-10">
-              Four property types, each handpicked for appreciation potential, lifestyle value, and transparent ownership.
+            {/* Description Text */}
+            <p className="text-zinc-500 text-xs sm:text-sm leading-relaxed max-w-lg flex-shrink-0 pt-2 z-10">
+              From Srikakulam's coastal plains to Amaravati's capital corridors — our strategic developments target the state's highest-appreciation zones.
             </p>
+          </div>
 
-            {/* Service rows */}
-            <div className="divide-y divide-gray-100">
-              {SERVICES.map((s, i) => (
+          {/* ── RIGHT COLUMN: Service Cards ── */}
+          <div className="lg:col-span-6 flex flex-col justify-center gap-2.5 sm:gap-3 h-full max-h-[82vh]">
+            {SERVICES.map((s, index) => {
+              const isCommercial = index === 3
+              return (
                 <motion.div
                   key={s.title}
-                  initial={{ opacity: 0, y: 14 }}
+                  initial={{ opacity: 0, y: 10 }}
                   animate={inView ? { opacity: 1, y: 0 } : undefined}
-                  transition={{ duration: 0.38, delay: 0.18 + i * 0.08 }}
-                  className="flex items-start gap-5 py-5 group"
+                  transition={{ duration: 0.3, delay: index * 0.05 }}
+                  className={`group flex items-start gap-4 p-3.5 sm:p-4 rounded-xl border transition-all duration-300 ease-out cursor-pointer relative ${
+                    isCommercial
+                      ? 'bg-zinc-50 hover:bg-white border-zinc-200/60 hover:shadow-lg hover:shadow-zinc-200/50'
+                      : 'bg-white hover:bg-zinc-50/80 border-transparent hover:border-zinc-200/50'
+                  }`}
                 >
-                  <div className="w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 bg-[#800020]/8 group-hover:bg-[#800020] transition-colors duration-200">
-                    <s.icon
-                      size={21}
-                      className="text-[#800020] group-hover:text-white transition-colors duration-200"
-                    />
+                  {/* Icon */}
+                  <div className={`p-2.5 rounded-lg flex-shrink-0 flex items-center justify-center ${
+                    isCommercial
+                      ? 'bg-[#800020]/10 text-[#800020]'
+                      : 'bg-zinc-100 text-zinc-700 group-hover:bg-[#800020]/10 group-hover:text-[#800020]'
+                  } transition-colors duration-300`}>
+                    <s.icon size={18} strokeWidth={1.5} />
                   </div>
-                  <div>
-                    <h3 className="font-bold text-gray-900 text-[17px] mb-1">{s.title}</h3>
-                    <p className="text-gray-400 text-sm leading-relaxed">{s.description}</p>
-                  </div>
-                </motion.div>
-              ))}
-            </div>
 
-            {/* Stats bar */}
-            <div className="grid grid-cols-4 gap-4 mt-8 pt-8 border-t border-gray-100">
-              {STATS.map((s) => (
-                <div key={s.label} className="text-center">
-                  <div className="text-2xl font-black text-[#800020]">{s.value}</div>
-                  <div className="text-xs text-gray-400 font-medium mt-0.5">{s.label}</div>
-                </div>
-              ))}
-            </div>
-          </motion.div>
+                  {/* Text */}
+                  <div className="flex-1 pr-6">
+                    <h3 className="text-sm font-semibold text-zinc-900 mb-0.5">
+                      {s.title}
+                    </h3>
+                    <p className="text-xs text-zinc-500 leading-normal font-normal">
+                      {s.description}
+                    </p>
+                  </div>
+
+                  {/* Arrow Indicator */}
+                  {isCommercial && (
+                    <ArrowUpRight
+                      size={16}
+                      className="absolute top-4 right-4 text-zinc-400 group-hover:text-[#800020] transition-colors"
+                    />
+                  )}
+                </motion.div>
+              )
+            })}
+          </div>
 
         </div>
+
+        {/* ── BOTTOM: Full-Width Centered Achievements Bar ── */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-0 pb-20 border-t border-zinc-100 flex-shrink-0">
+          {STATS.map((s) => (
+            <div key={s.label} className="text-center space-y-0.5">
+              {/* Changed font from font-serif to Poppins via inline font-family / Tailwind font utility */}
+              <div 
+                className="text-2xl sm:text-3xl font-bold text-[#800020]" 
+                style={{ fontFamily: `'Poppins', sans-serif` }}
+              >
+                {s.value}
+              </div>
+              <div className="text-[10px] font-semibold tracking-wider text-zinc-400 uppercase">
+                {s.label}
+              </div>
+            </div>
+          ))}
+        </div>
+
       </div>
     </section>
   )

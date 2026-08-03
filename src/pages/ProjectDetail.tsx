@@ -437,8 +437,8 @@ export default function ProjectDetail() {
               </div>
             )}
 
-            {/* View all from city */}
-            <Link href={`/city/${project._cityId}`}>
+            {/* Back to all projects */}
+            <Link href="/#properties">
               <button className="w-full py-3 text-[#800020] border border-[#800020]/20 rounded-xl text-sm font-semibold hover:bg-[#800020]/5 transition-colors flex items-center justify-center gap-2">
                 View all {project._city} projects
                 <ChevronRight size={14} />

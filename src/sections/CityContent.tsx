@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Link } from 'wouter'
-import { ArrowRight, MapPin, X, Shield, ChevronRight, TrendingUp } from 'lucide-react'
+import { ArrowRight, MapPin, X, Shield, TrendingUp } from 'lucide-react'
 import { useCityContext } from '../lib/cityContext'
 import projectsData from '../data/projects.json'
 import landsData from '../data/lands.json'
@@ -279,12 +279,6 @@ export default function CityContent() {
                     {projects.length !== 1 ? 's' : ''} available
                   </p>
                 </div>
-                <Link
-                  href={`/city/${selectedCity}`}
-                  className="hidden sm:flex items-center gap-1.5 text-[#800020] text-sm font-bold hover:gap-2.5 transition-all"
-                >
-                  Full city page <ChevronRight size={15} />
-                </Link>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -363,14 +357,6 @@ export default function CityContent() {
                 </AnimatePresence>
               </div>
 
-              {/* Mobile full-page link */}
-              <div className="mt-8 sm:hidden">
-                <Link href={`/city/${selectedCity}`}>
-                  <button className="w-full py-4 border-2 border-[#800020] text-[#800020] rounded-xl font-bold flex items-center justify-center gap-2 hover:bg-[#800020] hover:text-white transition-all">
-                    View All {cityData.cityName} Projects <ChevronRight size={16} />
-                  </button>
-                </Link>
-              </div>
             </div>
           </div>
 
@@ -389,8 +375,7 @@ export default function CityContent() {
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ delay: i * 0.07 }}
                     >
-                      <Link href={`/city/${selectedCity}`}>
-                        <div className="group bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 border border-gray-100 cursor-pointer hover:-translate-y-1">
+                      <div className="group bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 border border-gray-100 hover:-translate-y-1">
                           <div className="relative h-48 overflow-hidden bg-gray-100">
                             <img
                               src={resolveAssetPath(land.heroImage)}
@@ -417,8 +402,7 @@ export default function CityContent() {
                               </span>
                             </div>
                           </div>
-                        </div>
-                      </Link>
+                      </div>
                     </motion.div>
                   ))}
                 </div>
@@ -468,12 +452,6 @@ export default function CityContent() {
                     </motion.div>
                   ))}
 
-                  <Link href={`/city/${selectedCity}`}>
-                    <button className="w-full mt-3 py-4 bg-[#800020] text-white rounded-xl font-bold hover:bg-[#e8c547] hover:text-[#800020] transition-all shadow-sm flex items-center justify-center gap-2 group">
-                      Explore All {cityData.cityName} Projects
-                      <ArrowRight size={16} className="group-hover:translate-x-1 transition-transform" />
-                    </button>
-                  </Link>
                 </div>
               </div>
             </div>

@@ -11,25 +11,21 @@ const LOCATION_CARDS = [
     id: 'visakhapatnam',
     title: 'Visakhapatnam',
     image: 'https://i.pinimg.com/736x/62/fe/ca/62feca9b615b4eb301797196304200c7.jpg',
-    href: '/city/visakhapatnam',
   },
   {
     id: 'vizianagaram',
     title: 'Vizianagaram',
     image: 'https://i.pinimg.com/736x/02/9c/64/029c640f16b3dea8e9cf41769d1afdd7.jpg',
-    href: '/city/vizianagaram',
   },
   {
     id: 'srikakulam',
     title: 'Srikakulam',
     image: 'https://i.pinimg.com/736x/f8/d5/e3/f8d5e3141c75d35904afa33d95702d0c.jpg',
-    href: '/city/Srikakulam',
   },
   {
     id: 'amaravati',
     title: 'Amaravati',
     image: 'https://i.pinimg.com/1200x/45/a6/64/45a664bb07d2ec47774115bea471a5d2.jpg',
-    href: '/city/Amaravati',
   },
 ]
 
@@ -882,7 +878,7 @@ export default function Hero() {
                     </div>
                     <button
                       className="prop-card-invest"
-                      onClick={() => navigate(`/city/${active.cityId}`)}
+                      onClick={() => navigate(`/project/${active.id}`)}
                     >
                       Invest Now
                       <ArrowRight size={11} strokeWidth={2.5} />
